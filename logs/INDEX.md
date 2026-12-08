@@ -42,3 +42,4 @@
 | Gestor cria e edita etapas do fluxo (pipelines só administrador); migration 010 | 37 |
 | Papéis do processo: só Lead, Prospect, Qualificado, Desqualificado e Stand-by (conversão automática, Abordei/Respondeu, Diário, Propostas); migration 011 | 38 |
 | hospedagem / redirecionamento | 40 |
+| segurança / dependências (Next 15.5.29) | 42 |

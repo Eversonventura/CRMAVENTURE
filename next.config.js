@@ -1,6 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Segurança: o sistema não usa next/image. Desligar o otimizador fecha o endereço
+  // /_next/image, alvo de falhas conhecidas (imagens e SVG processados no servidor).
+  images: { unoptimized: true },
   // Anexos da linha do tempo aceitam até 15MB; o padrão do Next é 1MB.
   experimental: {
     serverActions: { bodySizeLimit: "20mb" },
