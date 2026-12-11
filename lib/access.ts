@@ -1,3 +1,4 @@
+import { bancoUnico } from "@/lib/banco-unico";
 import { cache } from "react";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
@@ -48,11 +49,18 @@ export const getAccessContext = cache(async (): Promise<AccessContext> => {
   if (!user) return empty;
 
   const supabase = await createClient();
-  const { data } = await supabase
+  const buscar = () =>
+    supabase
     .from("team_members")
     .select("id, crm_role, created_at, workspaces(id, name, owner_id)")
     .eq("profile_id", user.id)
     .order("created_at");
+  let { data } = await buscar();
+  // Banco único: quem já tinha login no Hub e foi convidado para uma conta entra nela na primeira visita.
+  if (bancoUnico() && !((data as unknown[] | null)?.length)) {
+    const { data: aceitos } = await supabase.rpc("accept_my_invites");
+    if (Number(aceitos) > 0) ({ data } = await buscar());
+  }
 
   type Row = {
     id: string;

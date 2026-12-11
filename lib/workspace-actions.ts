@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getAccessContext, getCurrentUser } from "@/lib/access";
 import { createServiceClient } from "@/lib/supabase/service";
+import { MARCA, bancoUnico, bucketFotos, podeRedefinirSenha } from "@/lib/banco-unico";
 import { sendCrmEmail } from "@/app/(app)/crm/email";
 
 type Result = { error?: string; message?: string; credentials?: { email: string; password: string; loginUrl: string } };
@@ -52,9 +53,42 @@ function tempPassword() {
 // Cria (ou, se a pessoa nunca entrou, redefine) o acesso com uma senha temporária, SEM e-mail e SEM link:
 // funciona mesmo sem SMTP e não expira. Só para quem ainda não fez login, para que um administrador
 // nunca consiga assumir o acesso de outra pessoa. O gatilho handle_new_user já coloca a pessoa na conta.
-async function provisionTempAccess(email: string): Promise<{ password?: string; error?: string }> {
+type Svc = ReturnType<typeof createServiceClient>;
+
+// Banco único: o login pode já existir por causa do Hub ou do Desbrava. Nesse caso a pessoa entra no CRM
+// com a senha que já tem (sem e-mail e sem senha temporária) e ninguém do Avante mexe nessa senha.
+async function loginDoHub(svc: Svc, email: string): Promise<string | null> {
+  const { data } = await svc.rpc("auth_user_id", { p_email: email });
+  return (data as string | null) ?? null;
+}
+async function entrarNoCrm(svc: Svc, userId: string): Promise<string | null> {
+  const { error } = await svc.rpc("provision_user", { p_user: userId });
+  return error ? error.message : null;
+}
+// Login novo criado pelo Avante: marca (para poder redefinir a senha enquanto não for usado) e coloca no CRM.
+async function marcarEEntrar(svc: Svc, userId: string): Promise<string | null> {
+  await svc.auth.admin.updateUserById(userId, { app_metadata: { [MARCA]: true } });
+  return entrarNoCrm(svc, userId);
+}
+
+const JA_TEM_LOGIN =
+  "Essa pessoa já tem login (o mesmo do Hub) e agora participa da conta. Ela entra com o e-mail e a senha que já usa; se esqueceu, usa \"Esqueci minha senha\" na tela de login. Nenhum e-mail foi enviado.";
+
+async function provisionTempAccess(email: string): Promise<{ password?: string; error?: string; jaTemLogin?: boolean }> {
   const svc = createServiceClient();
   const password = tempPassword();
+  if (bancoUnico()) {
+    const id = await loginDoHub(svc, email);
+    if (id) {
+      const { data: u } = await svc.auth.admin.getUserById(id);
+      if (!podeRedefinirSenha(u?.user)) {
+        const erro = await entrarNoCrm(svc, id);
+        return erro ? { error: erro } : { jaTemLogin: true, error: JA_TEM_LOGIN };
+      }
+      const { error } = await svc.auth.admin.updateUserById(id, { password, email_confirm: true });
+      return error ? { error: error.message } : { password };
+    }
+  }
   const { data: prof } = await svc.from("profiles").select("id").eq("email", email).maybeSingle();
   if (prof) {
     const { data: u } = await svc.auth.admin.getUserById((prof as { id: string }).id);
@@ -65,13 +99,18 @@ async function provisionTempAccess(email: string): Promise<{ password?: string; 
     const { error } = await svc.auth.admin.updateUserById(u.user.id, { password, email_confirm: true });
     return error ? { error: error.message } : { password };
   }
-  const { error } = await svc.auth.admin.createUser({
+  const { data: criado, error } = await svc.auth.admin.createUser({
     email,
     password,
     email_confirm: true,
     user_metadata: { full_name: email.split("@")[0] },
   });
-  return error ? { error: error.message } : { password };
+  if (error) return { error: error.message };
+  if (bancoUnico() && criado.user) {
+    const erro = await marcarEEntrar(svc, criado.user.id);
+    if (erro) return { error: erro };
+  }
+  return { password };
 }
 
 export async function inviteMember(workspaceId: string, email: string, role: string): Promise<Result> {
@@ -106,9 +145,21 @@ export async function inviteMember(workspaceId: string, email: string, role: str
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return { message: "Convite registrado, mas o envio de e-mail não está configurado. Peça para a pessoa criar o login com esse e-mail." };
   }
-  const admin = createServiceClient().auth.admin;
+  const svc = createServiceClient();
+  if (bancoUnico()) {
+    // Já tem login no Hub: entra na conta na hora, sem e-mail de convite.
+    const id = await loginDoHub(svc, to);
+    if (id) {
+      const erro = await entrarNoCrm(svc, id);
+      return erro ? { error: erro } : { message: JA_TEM_LOGIN };
+    }
+  }
   const redirectTo = `${origin}/auth/callback`;
-  const { error: mailError } = await admin.inviteUserByEmail(to, { redirectTo });
+  const { data: convidado, error: mailError } = await svc.auth.admin.inviteUserByEmail(to, { redirectTo });
+  if (!mailError && bancoUnico() && convidado.user) {
+    const erro = await marcarEEntrar(svc, convidado.user.id);
+    if (erro) return { error: erro };
+  }
   if (!mailError) {
     return { message: "Convite enviado por e-mail. A pessoa define a senha pelo link e já entra na conta." };
   }
@@ -144,6 +195,7 @@ export async function generateAccessLink(memberId: string): Promise<Result> {
   if (!email) return { error: "Pessoa não encontrada nesta conta." };
 
   const result = await provisionTempAccess(email);
+  if (result.jaTemLogin) return { message: result.error };
   if (!result.password) return { error: result.error ?? "Não foi possível gerar o acesso." };
   return {
     message: "Acesso gerado. Envie o e-mail e a senha temporária abaixo para a pessoa; ela entra pelo login e troca a senha em Perfil.",
@@ -175,13 +227,13 @@ export async function removeMember(memberId: string, leaving = false): Promise<R
   return {};
 }
 
-// Grava a foto do perfil (URL pública do bucket avatars, na pasta da própria
+// Grava a foto do perfil (URL pública do bucket de fotos, na pasta da própria
 // pessoa) ou limpa, com null. A URL é conferida para não aceitar link de fora.
 export async function setMyPhoto(url: string | null): Promise<Result> {
   const user = await getCurrentUser();
   if (!user) return { error: "Sessão expirada. Entre de novo." };
   if (url !== null) {
-    const prefix = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/avatars/${user.id}/`;
+    const prefix = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${bucketFotos()}/${user.id}/`;
     if (!url.startsWith(prefix)) return { error: "Foto inválida." };
   }
   const supabase = await createClient();

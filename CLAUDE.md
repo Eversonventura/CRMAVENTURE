@@ -38,3 +38,10 @@ Comandos rodados e resultado; o que NÃO foi testado.
 - Next.js 15 + Supabase + Vercel. Rotas em `app/(app)/crm/*`; conta/compartilhamento em `app/(app)/conta`.
 - Multi-conta: toda tabela tem `workspace_id` (default = conta ativa) + RLS. **Não há troca de conta**: cada pessoa trabalha numa conta só; `active_workspace_id()` escolhe a conta da empresa e deixa a conta automática "Conta de <nome>" por último (mesma regra em `lib/access.ts`). O header `x-workspace-id` não é mais usado. `team_members` = membros da conta; papéis `administrador`/`gestor`/`vendedor`.
 - Novas tabelas precisam de `workspace_id uuid not null default public.active_workspace_id()` e policies por conta.
+
+## Banco único com o Hub (Sprint 41)
+- `NEXT_PUBLIC_SUPABASE_SCHEMA` (vazia = como sempre, schema `public` do banco próprio). Preenchida com `avante_crm`, o app lê e grava o CRM dentro do banco do Aventure Hub, que tem os mesmos logins do Hub e do Desbrava. Código: `lib/banco-unico.ts`; as quatro conexões em `lib/supabase/*` usam o schema.
+- No banco único **não existe** o gatilho `handle_new_user`: depois de criar um login o app chama `provision_user` (servidor) e, na primeira visita, `accept_my_invites` (`lib/access.ts`).
+- Segurança: a senha temporária só vale para login criado pelo Avante (`app_metadata.avante_crm`) e nunca usado. Login do Hub é recusado; a pessoa entra com a senha que já tem. Não remova essa checagem (`podeRedefinirSenha`).
+- Fotos de perfil vão para o bucket `avante-crm-avatars`.
+- Reverter a virada: esvaziar a variável e trocar URL/chaves pelas do banco antigo, e recompilar.

@@ -1,5 +1,6 @@
 "use client";
 
+import { bucketFotos } from "@/lib/banco-unico";
 import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -82,15 +83,15 @@ export function ProfileManager({
       const blob = await resizeToSquare(file);
       const supabase = createClient();
       const path = `${userId}/avatar-${Date.now()}.jpg`;
-      const { error: upError } = await supabase.storage.from("avatars").upload(path, blob, { contentType: "image/jpeg", upsert: false });
+      const { error: upError } = await supabase.storage.from(bucketFotos()).upload(path, blob, { contentType: "image/jpeg", upsert: false });
       if (upError) throw new Error(upError.message);
-      const url = supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl;
+      const url = supabase.storage.from(bucketFotos()).getPublicUrl(path).data.publicUrl;
       const saved = await setMyPhoto(url);
       if (saved.error) throw new Error(saved.error);
       // Foto antiga: apaga em segundo plano (não bloqueia se falhar).
       if (photo) {
-        const old = photo.split("/avatars/")[1];
-        if (old) void supabase.storage.from("avatars").remove([old]);
+        const old = photo.split(`/${bucketFotos()}/`)[1];
+        if (old) void supabase.storage.from(bucketFotos()).remove([old]);
       }
       setPhoto(url);
       ok("Foto atualizada.");
@@ -107,8 +108,8 @@ export function ProfileManager({
     start(async () => {
       const result = await setMyPhoto(null);
       if (result.error) return fail(result.error);
-      const old = photo?.split("/avatars/")[1];
-      if (old) void createClient().storage.from("avatars").remove([old]);
+      const old = photo?.split(`/${bucketFotos()}/`)[1];
+      if (old) void createClient().storage.from(bucketFotos()).remove([old]);
       setPhoto(null);
       ok("Foto removida.");
       router.refresh();
