@@ -1,5 +1,5 @@
 export function Logo({
-  className = "",
+  className,
   compact = false,
 }: {
   className?: string;
@@ -9,9 +9,9 @@ export function Logo({
     return (
       // eslint-disable-next-line @next/next/no-img-element
       <img
-        src="/logo-symbol.svg"
-        alt="Aventure"
-        className={`h-7 w-7 ${className}`}
+        src="/avante-curto.png"
+        alt="Avante CRM"
+        className={`w-auto ${className ?? "h-7"}`}
       />
     );
   }
@@ -19,9 +19,9 @@ export function Logo({
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src="/logo.svg"
-      alt="avantecrm"
-      className={`h-6 w-auto ${className}`}
+      src="/avante-logo.png"
+      alt="Avante CRM"
+      className={`w-auto ${className ?? "h-12"}`}
     />
   );
 }

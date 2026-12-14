@@ -63,7 +63,7 @@ export function AppSidebar({
       {/* Barra superior: só no celular */}
       <div className="fixed inset-x-0 top-0 z-40 flex h-14 items-center justify-between border-b border-border bg-white/90 px-4 backdrop-blur lg:hidden">
         <Link href="/crm/diario" aria-label="avantecrm">
-          <Logo className="h-5" />
+          <Logo className="h-8" />
         </Link>
         <button
           type="button"
@@ -84,7 +84,7 @@ export function AppSidebar({
       >
         <div className="mb-5 flex items-center justify-between px-1">
           <Link href="/crm/diario" onClick={() => setOpen(false)} aria-label="avantecrm">
-            <Logo className="h-5" />
+            <Logo className="h-11" />
           </Link>
           <button
             type="button"

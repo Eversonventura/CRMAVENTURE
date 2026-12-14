@@ -43,3 +43,4 @@
 | Papéis do processo: só Lead, Prospect, Qualificado, Desqualificado e Stand-by (conversão automática, Abordei/Respondeu, Diário, Propostas); migration 011 | 38 |
 | hospedagem / redirecionamento | 40 |
 | segurança / dependências (Next 15.5.29) | 42 |
+| marca / logo, ícone e nome Avante CRM | 43 |
