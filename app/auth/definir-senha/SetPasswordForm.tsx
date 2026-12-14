@@ -1,11 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
 export function SetPasswordForm() {
-  const router = useRouter();
   const supabase = createClient();
 
   const [checking, setChecking] = useState(true);
@@ -38,15 +36,16 @@ export function SetPasswordForm() {
 
     setLoading(true);
     const { error: updateError } = await supabase.auth.updateUser({ password });
-    setLoading(false);
+    if (updateError) setLoading(false);
 
     if (updateError) {
       setError("Não foi possível salvar a senha. Tente novamente.");
       return;
     }
 
-    router.push("/");
-    router.refresh();
+    // Encerra a sessão do link: a pessoa entra com a senha nova.
+    await supabase.auth.signOut({ scope: "local" });
+    window.location.href = "/login?senha=ok";
   }
 
   if (checking) {
@@ -115,7 +114,7 @@ export function SetPasswordForm() {
         disabled={loading}
         className="w-full rounded-lg bg-brand px-4 py-2.5 font-medium text-white transition hover:bg-brand/90 disabled:opacity-60"
       >
-        {loading ? "Salvando..." : "Definir senha e entrar"}
+        {loading ? "Salvando..." : "Salvar senha"}
       </button>
     </form>
   );

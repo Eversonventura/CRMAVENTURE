@@ -3,7 +3,8 @@ import { GrowthLine } from "@/components/GrowthLine";
 import { PoweredBy } from "@/components/PoweredBy";
 import { LoginForm } from "./LoginForm";
 
-export default function LoginPage() {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ senha?: string }> }) {
+  const salvou = (await searchParams).senha === "ok";
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       <div className="relative hidden flex-col justify-between overflow-hidden bg-surface p-12 lg:flex">
@@ -23,6 +24,7 @@ export default function LoginPage() {
           </div>
           <h1 className="font-display text-2xl font-medium text-ink">Entrar no CRM</h1>
           <p className="mb-8 mt-1.5 text-sm text-muted">Use o e-mail e a senha da sua conta.</p>
+          {salvou && <p role="status" className="mb-4 rounded-lg bg-green-50 p-3 text-sm text-green-800">Senha salva. Entre com a nova senha.</p>}
           <LoginForm />
         </div>
         <PoweredBy className="mt-8" />

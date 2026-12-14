@@ -45,3 +45,4 @@
 | segurança / dependências (Next 15.5.29) | 42 |
 | marca / logo, ícone e nome Avante CRM | 43 |
 | login / sem cadastro aberto | 44 |
+| login / volta ao login depois da senha nova, Powered by | 45 |

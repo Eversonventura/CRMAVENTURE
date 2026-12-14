@@ -1,4 +1,5 @@
 import { Logo } from "@/components/Logo";
+import { PoweredBy } from "@/components/PoweredBy";
 import { SetPasswordForm } from "./SetPasswordForm";
 
 export default function DefinirSenhaPage() {
@@ -15,6 +16,7 @@ export default function DefinirSenhaPage() {
           Escolha uma senha para acessar o CRM.
         </p>
         <SetPasswordForm />
+        <PoweredBy className="mt-8" />
       </div>
     </div>
   );
