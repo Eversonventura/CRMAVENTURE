@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
@@ -175,12 +174,6 @@ export function LoginForm() {
       >
         {loading ? "Entrando..." : "Entrar"}
       </button>
-      <p className="text-center text-sm text-muted">
-        Ainda não tem conta?{" "}
-        <Link href="/cadastro" className="text-brand hover:underline">
-          Criar conta grátis
-        </Link>
-      </p>
     </form>
   );
 }

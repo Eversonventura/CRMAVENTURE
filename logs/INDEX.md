@@ -44,3 +44,4 @@
 | hospedagem / redirecionamento | 40 |
 | segurança / dependências (Next 15.5.29) | 42 |
 | marca / logo, ícone e nome Avante CRM | 43 |
+| login / sem cadastro aberto | 44 |
