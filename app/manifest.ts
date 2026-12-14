@@ -5,7 +5,7 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Avante CRM",
-    short_name: "CRM",
+    short_name: "Avante CRM",
     description: "CRM de prospecção, fluxo e metas",
     start_url: "/",
     display: "standalone",
