@@ -10,6 +10,8 @@ Pedido: usar as novas logos do Avante no sistema e no ícone da aba.
 
 - Correção pós-publicação: a logo esticava no painel do login (coluna flex) → `self-start`. `middleware.ts` deixa o `manifest.webmanifest` sem login (antes redirecionava e o atalho do Android não pegava nome e ícone).
 
+- Ajuste pedido: no login a logo saiu do painel da esquerda e fica menor, acima de "Entrar no CRM".
+
 ## Banco
 Não muda schema.
 
