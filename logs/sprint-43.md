@@ -8,6 +8,8 @@ Pedido: usar as novas logos do Avante no sistema e no ícone da aba.
 - Nome "CRM Aventure" → "Avante CRM" (aba, atalho do celular e remetente padrão de e-mail).
 - `docs/marca/` → versões preta, branca e rosa das logos. Os arquivos antigos `public/logo*.svg` continuam no repositório.
 
+- Correção pós-publicação: a logo esticava no painel do login (coluna flex) → `self-start`. `middleware.ts` deixa o `manifest.webmanifest` sem login (antes redirecionava e o atalho do Android não pegava nome e ícone).
+
 ## Banco
 Não muda schema.
 

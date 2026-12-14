@@ -21,7 +21,7 @@ export function Logo({
     <img
       src="/avante-logo.png"
       alt="Avante CRM"
-      className={`w-auto ${className ?? "h-12"}`}
+      className={`w-auto self-start object-contain ${className ?? "h-12"}`}
     />
   );
 }
